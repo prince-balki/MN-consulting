@@ -18,6 +18,7 @@ import {
   slugify,
   update,
   verifyPassword,
+  verifyTurnstile,
   type AppEnv,
 } from "./lib";
 import {
@@ -70,6 +71,18 @@ const limiter = (name: string, limit: number, windowMs: number, message: string)
 
 const loginLimiter = limiter("login", 10, 15 * 60 * 1000, "Trop de tentatives de connexion. Réessayez dans quelques minutes.");
 const formLimiter = limiter("form", 20, 10 * 60 * 1000, "Trop de demandes envoyées. Réessayez dans quelques minutes.");
+
+// Le client envoie le jeton Turnstile dans l'en-tête X-Turnstile-Token.
+const requireHuman: MiddlewareHandler<AppEnv> = async (c, next) => {
+  const secret = c.env.TURNSTILE_SECRET_KEY;
+  if (secret) {
+    const token = c.req.header("X-Turnstile-Token");
+    if (!token || !(await verifyTurnstile(secret, token, c.req.header("CF-Connecting-IP")))) {
+      throw apiError(403, "La vérification anti-robot a échoué. Cochez la case de vérification puis réessayez.");
+    }
+  }
+  await next();
+};
 
 async function body<S extends ZodTypeAny>(c: Ctx, schema: S): Promise<z.infer<S>> {
   const raw = await c.req.json().catch(() => undefined);
@@ -201,7 +214,7 @@ for (const [path, table, create, patch, nullable] of [
 }
 
 // Messages de contact
-api.post("/messages", formLimiter, async (c) => {
+api.post("/messages", formLimiter, requireHuman, async (c) => {
   const data = await body(c, messageCreateSchema);
   const message = await insert(c.env.DB, "Message", {
     name: data.name,
@@ -217,7 +230,7 @@ api.post("/messages", formLimiter, async (c) => {
 });
 
 // Demandes de devis
-api.post("/quotes", formLimiter, async (c) => {
+api.post("/quotes", formLimiter, requireHuman, async (c) => {
   const data = await body(c, quoteCreateSchema);
   const quote = await insert(c.env.DB, "QuoteRequest", {
     name: data.name,

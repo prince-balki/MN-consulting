@@ -8,7 +8,7 @@ import {
   Send,
   ShieldCheck,
 } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { Button } from "../components/ui/Button";
 import { Input, Select, Textarea } from "../components/ui/Field";
@@ -21,6 +21,7 @@ import {
   TIMELINE_OPTIONS,
 } from "../data/fallback";
 import { ApiError, createQuote } from "../lib/api";
+import { Turnstile, TURNSTILE_SITE_KEY, type TurnstileHandle } from "../components/Turnstile";
 import { useSeo } from "../lib/seo";
 
 type Status = "idle" | "loading" | "success" | "error";
@@ -49,12 +50,19 @@ export default function Quote() {
 
   const [status, setStatus] = useState<Status>("idle");
   const [feedback, setFeedback] = useState("");
+  const turnstile = useRef<TurnstileHandle>(null);
   const [reference, setReference] = useState("");
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
     const data = new FormData(form);
+    const token = turnstile.current?.getToken() ?? "";
+    if (TURNSTILE_SITE_KEY && !token) {
+      setStatus("error");
+      setFeedback("Veuillez cocher la case de vérification anti-robot avant d’envoyer.");
+      return;
+    }
     setStatus("loading");
     setFeedback("");
 
@@ -68,13 +76,15 @@ export default function Quote() {
         budget: String(data.get("budget") ?? ""),
         timeline: String(data.get("timeline") ?? ""),
         description: String(data.get("description") ?? ""),
-      });
+      }, token);
       setStatus("success");
       setFeedback(result.message);
+      turnstile.current?.reset();
       setReference(result.id);
       form.reset();
     } catch (error) {
       setStatus("error");
+      turnstile.current?.reset();
       setFeedback(
         error instanceof ApiError
           ? error.message
@@ -242,6 +252,8 @@ export default function Quote() {
                       .
                     </span>
                   </label>
+
+                  <Turnstile ref={turnstile} />
 
                   <Button
                     type="submit"

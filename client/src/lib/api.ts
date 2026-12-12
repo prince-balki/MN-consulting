@@ -187,18 +187,20 @@ export interface QuoteInput {
   description: string;
 }
 
-export function createMessage(input: MessageInput) {
+export function createMessage(input: MessageInput, turnstileToken = "") {
   return request<{ id: string; message: string }>("/messages", {
     method: "POST",
     body: JSON.stringify(input),
+    headers: turnstileToken ? { "X-Turnstile-Token": turnstileToken } : undefined,
     timeout: 12000,
   });
 }
 
-export function createQuote(input: QuoteInput) {
+export function createQuote(input: QuoteInput, turnstileToken = "") {
   return request<{ id: string; message: string }>("/quotes", {
     method: "POST",
     body: JSON.stringify(input),
+    headers: turnstileToken ? { "X-Turnstile-Token": turnstileToken } : undefined,
     timeout: 12000,
   });
 }

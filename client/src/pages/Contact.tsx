@@ -7,7 +7,7 @@ import {
   Phone,
   Send,
 } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { PageHero } from "../components/ui/PageHero";
 import { Reveal } from "../components/ui/Reveal";
@@ -15,6 +15,7 @@ import { Button } from "../components/ui/Button";
 import { Input, Textarea } from "../components/ui/Field";
 import { SITE } from "../data/fallback";
 import { ApiError, createMessage } from "../lib/api";
+import { Turnstile, TURNSTILE_SITE_KEY, type TurnstileHandle } from "../components/Turnstile";
 import { useSeo } from "../lib/seo";
 
 type Status = "idle" | "loading" | "success" | "error";
@@ -60,11 +61,18 @@ export default function Contact() {
 
   const [status, setStatus] = useState<Status>("idle");
   const [feedback, setFeedback] = useState("");
+  const turnstile = useRef<TurnstileHandle>(null);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
     const data = new FormData(form);
+    const token = turnstile.current?.getToken() ?? "";
+    if (TURNSTILE_SITE_KEY && !token) {
+      setStatus("error");
+      setFeedback("Veuillez cocher la case de vérification anti-robot avant d’envoyer.");
+      return;
+    }
     setStatus("loading");
     setFeedback("");
 
@@ -75,12 +83,14 @@ export default function Contact() {
         phone: String(data.get("phone") ?? ""),
         subject: String(data.get("subject") ?? ""),
         message: String(data.get("message") ?? ""),
-      });
+      }, token);
       setStatus("success");
       setFeedback(result.message);
+      turnstile.current?.reset();
       form.reset();
     } catch (error) {
       setStatus("error");
+      turnstile.current?.reset();
       setFeedback(
         error instanceof ApiError
           ? error.message
@@ -302,6 +312,8 @@ export default function Contact() {
                   .
                 </span>
               </label>
+
+              <Turnstile ref={turnstile} />
 
               <Button
                 type="submit"

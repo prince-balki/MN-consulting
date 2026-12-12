@@ -6,6 +6,8 @@ export type Bindings = {
   DB: D1Database;
   JWT_SECRET: string;
   JWT_EXPIRES_IN?: string;
+  /** Clé secrète Turnstile (anti-robot). Absente : vérification désactivée (dev local). */
+  TURNSTILE_SECRET_KEY?: string;
 };
 
 export type AuthUser = { id: string; email: string; role: string };
@@ -180,6 +182,22 @@ export async function readToken(env: Bindings, token: string): Promise<AuthUser 
     return { id: String(p.sub), email: String(p.email), role: String(p.role) };
   } catch {
     return null;
+  }
+}
+
+/* ------------------------- Turnstile (anti-robot) -------------------- */
+
+export async function verifyTurnstile(secret: string, token: string, ip?: string): Promise<boolean> {
+  const form = new FormData();
+  form.append("secret", secret);
+  form.append("response", token);
+  if (ip) form.append("remoteip", ip);
+  try {
+    const res = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", { method: "POST", body: form });
+    const data = (await res.json()) as { success?: boolean };
+    return data.success === true;
+  } catch {
+    return false;
   }
 }
 
