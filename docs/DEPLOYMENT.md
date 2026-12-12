@@ -24,23 +24,38 @@ Ne jamais publier les secrets dans Git, dans le client, ni dans les journaux.
 Une URL `VITE_API_URL` est intégrée au JavaScript public et ne doit contenir
 aucun secret.
 
-## Cloudflare Pages
+Production actuelle : site, API et base sur Cloudflare.
 
-Cloudflare Pages sert le client statique. Il ne fait pas tourner directement
-ce serveur Express/Prisma comme un processus Node.js permanent ; héberger l'API
-sur Render ou un serveur Node.js et garder PostgreSQL accessible à cette API.
+Le site, l’API et la base sont hébergés sur Cloudflare (projet Pages
+mn-consulting, adresse https://mn-consulting.pages.dev) :
+    site      fichiers statiques de client/dist ;
+    API       Pages Functions : client/functions/api/[[route]].ts charge
+              l’application Hono de cloudflare/api/ (mêmes routes que server/) ;
+    base      Cloudflare D1 « mn-consulting » (SQLite), schéma dans
+              cloudflare/migrations/ ; configuration dans client/wrangler.toml.
+Le site et l’API partagent le même domaine : VITE_API_URL=/api, sans CORS.
+Les mots de passe sont hachés en PBKDF2-SHA256 (bcrypt dépasserait le temps
+de calcul autorisé par Cloudflare). Le secret JWT_SECRET est un secret Pages.
 
-Dans Pages, connecter le dépôt GitHub et configurer :
+Commandes (depuis la racine, wrangler connecté au compte Cloudflare) :
 
-- répertoire racine : dépôt (racine du monorepo) ;
-- commande de build : `npm ci && npm run build:client` ;
-- répertoire de sortie : `client/dist` ;
-- variable de build `VITE_API_URL` : `https://<api>/api` ;
-- version Node : 22.
+    npm run cf:deploy    compile le client et déploie site + API
+    npm run cf:migrate   applique les nouvelles migrations à D1 (production)
+    npm run cf:content   recopie le contenu éditorial (expertises, réalisations,
+                         témoignages, équipe) de la base PostgreSQL locale vers D1 ;
+                         remplace le contenu en ligne, sans toucher aux messages,
+                         devis ni comptes
+    npm run cf:admin     crée le compte admin ou change son mot de passe
+                         (saisie masquée, 12 caractères minimum)
+    npm run cf:dev       teste site + API Cloudflare en local (D1 locale)
 
-Cloudflare Pages sert les routes de cette SPA via `index.html`. Après le premier
-déploiement, ajouter l'origine HTTPS exacte de Pages ou du domaine personnalisé
-à `CLIENT_ORIGINS`, puis contrôler `/api/health`, les formulaires et le login.
+Modifier le schéma : ajouter un fichier cloudflare/migrations/000N_nom.sql,
+répercuter le changement dans server/prisma/schema.prisma, puis lancer
+npm run cf:migrate. Garder server/src/validators/schemas.ts et
+cloudflare/api/schemas.ts synchronisés. L’API Express (server/) et
+PostgreSQL restent utilisés pour le développement local (npm run dev).
+Pour changer le secret JWT (déconnecte tous les administrateurs) :
+    cd client && npx wrangler pages secret put JWT_SECRET --project-name mn-consulting
 
 ## GitHub Pages
 

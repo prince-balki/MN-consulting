@@ -1,0 +1,13 @@
+# Configuration Cloudflare Pages du projet mn-consulting (site + API).
+name = "mn-consulting"
+pages_build_output_dir = "dist"
+compatibility_date = "2026-12-01"
+
+[vars]
+JWT_EXPIRES_IN = "12h"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "mn-consulting"
+database_id = "f5aa977f-9f5e-4cd2-a5fe-173fad83ea49"
+migrations_dir = "../cloudflare/migrations"

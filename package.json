@@ -17,20 +17,28 @@
     "build": "npm run build -w server && npm run build -w client",
     "build:client": "npm run build -w client",
     "build:server": "npm run build -w server",
-    "typecheck": "npm run typecheck -w server && npm run typecheck -w client",
+    "typecheck": "npm run typecheck -w server && npm run typecheck -w client && tsc -p cloudflare/tsconfig.json",
     "db:generate": "npm run db:generate -w server",
     "db:push": "npm run db:push -w server",
     "db:migrate": "npm run db:migrate -w server",
     "db:deploy": "npm run db:deploy -w server",
     "db:seed": "npm run db:seed -w server",
-    "db:studio": "npm run db:studio -w server"
+    "db:studio": "npm run db:studio -w server",
+    "cf:dev": "npm run build:client && cd client && wrangler pages dev",
+    "cf:migrate": "cd client && wrangler d1 migrations apply mn-consulting --remote",
+    "cf:content": "node scripts/cf-export-content.mjs && cd client && wrangler d1 execute mn-consulting --remote --file ../cloudflare/content.sql -y",
+    "cf:admin": "node scripts/cf-admin.mjs",
+    "cf:deploy": "npm run build:client && cd client && wrangler pages deploy dist --project-name mn-consulting --branch master"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261210.1",
     "cloudflared": "^0.7.3",
     "concurrently": "^9.1.2",
     "embedded-postgres": "^17.12.0-beta.19",
+    "hono": "^4.13.26",
     "multicast-dns": "^7.2.5",
-    "pg": "^8.23.1"
+    "pg": "^8.23.1",
+    "wrangler": "^4.173.1"
   },
   "engines": {
     "node": ">=20.0.0"

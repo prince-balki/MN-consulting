@@ -41,3 +41,8 @@ coverage/
 
 # Base PostgreSQL locale embarquée (npm run db)
 .pgdata/
+
+# Cloudflare (wrangler)
+.wrangler/
+.dev.vars
+cloudflare/content.sql
