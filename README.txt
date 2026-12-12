@@ -247,6 +247,18 @@ postinstall du serveur génère le client Prisma.
 
 Étape 2 — Démarrer PostgreSQL :
 
+Option A (recommandée, sans Docker ni droits administrateur) : rien à faire.
+npm run dev lance automatiquement une base PostgreSQL embarquée
+(scripts/db.mjs, paquet embedded-postgres). Au premier lancement, elle crée
+le cluster dans .pgdata/ (ignoré par Git), la base, applique les migrations
+puis charge les données de démonstration. Les lancements suivants appliquent
+seulement les migrations en attente. Pour la lancer seule : npm run db.
+Si le port 5432 est déjà occupé (Docker ou PostgreSQL installé), le script
+ne démarre rien et utilise la base existante. Pour repartir de zéro : arrêter
+npm run dev puis supprimer le dossier .pgdata/.
+
+Option B (Docker) :
+
   docker compose up -d
 
 La configuration locale de docker-compose.yml crée :
@@ -742,7 +754,8 @@ Erreur « variable d'environnement manquante » :
   - redémarrer le serveur après une modification.
 
 Erreur de connexion à PostgreSQL :
-  - démarrer Docker avec docker compose up -d ;
+  - lancer npm run dev (base embarquée) ou npm run db, ou bien
+    docker compose up -d si vous utilisez Docker ;
   - contrôler le port, l'utilisateur, le mot de passe et le nom de base ;
   - tester la chaîne DATABASE_URL ;
   - générer le client Prisma avec npm run db:generate ;

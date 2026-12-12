@@ -8,9 +8,10 @@
     "server"
   ],
   "scripts": {
-    "dev": "concurrently -n API,WEB,MDNS -c cyan,green,magenta \"npm run dev -w server\" \"npm run dev -w client\" \"npm run mdns\"",
+    "dev": "concurrently -n DB,API,WEB,MDNS -c yellow,cyan,green,magenta \"npm run db\" \"npm run dev -w server\" \"npm run dev -w client\" \"npm run mdns\"",
     "dev:client": "npm run dev -w client",
     "dev:server": "npm run dev -w server",
+    "db": "node scripts/db.mjs",
     "mdns": "node scripts/mdns.mjs",
     "tunnel": "cloudflared tunnel --url http://localhost:5173",
     "build": "npm run build -w server && npm run build -w client",
@@ -27,7 +28,9 @@
   "devDependencies": {
     "cloudflared": "^0.7.3",
     "concurrently": "^9.1.2",
-    "multicast-dns": "^7.2.5"
+    "embedded-postgres": "^17.12.0-beta.19",
+    "multicast-dns": "^7.2.5",
+    "pg": "^8.23.1"
   },
   "engines": {
     "node": ">=20.0.0"
