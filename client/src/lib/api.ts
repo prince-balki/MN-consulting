@@ -70,6 +70,12 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
       );
     }
 
+    // Un hébergement statique peut répondre 200 avec index.html (fallback SPA)
+    // quand aucune API n'est branchée : on le traite comme une API injoignable.
+    if (body === null) {
+      throw new ApiError("Réponse inattendue du serveur.", response.status);
+    }
+
     return body as T;
   } catch (error) {
     if (error instanceof ApiError) {
